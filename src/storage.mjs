@@ -10,3 +10,12 @@ const imagePath=id=>`images/${id}`;
 function imageType(b){if(b.length>=8&&b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))return'image/png';if(b[0]===255&&b[1]===216)return'image/jpeg';if(b.subarray(0,4).toString()==='RIFF'&&b.subarray(8,12).toString()==='WEBP')return'image/webp';if(/^GIF8[79]a/.test(b.subarray(0,6).toString()))return'image/gif';throw fail('仅支持 PNG/JPEG/WebP/GIF 图片')}
 
 export { getObject, putObject, imagePath, imageType };
+
+async function signedImageURL(path){
+  if(local)return null;
+  const r=await fetch(objectURL(path).replace('/object/','/object/sign/'),{method:'POST',headers:{Authorization:'Bearer '+key,apikey:key,'Content-Type':'application/json'},body:JSON.stringify({expiresIn:3600}),signal:AbortSignal.timeout(8000)});
+  if(!r.ok)return null;
+  const {signedURL}=await r.json();if(typeof signedURL!=='string'||!signedURL.startsWith('/object/sign/'))return null;
+  return root+'/storage/v1'+signedURL;
+}
+export { signedImageURL };

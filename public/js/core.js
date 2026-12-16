@@ -10,3 +10,12 @@ async function run(fn){if(busy)return;busy=true;try{await fn()}catch(e){console.
 function url(p){if(p.cloud)return '/api/images/'+encodeURIComponent(p.id);if(!urls.has(p.id))urls.set(p.id,URL.createObjectURL(p.blob));return urls.get(p.id)}function release(id){if(urls.has(id)){URL.revokeObjectURL(urls.get(id));urls.delete(id)}}
 async function copyText(v){try{await navigator.clipboard.writeText(v);toast('已复制')}catch{prompt('复制画师串',v)}}
 async function copyTag(name){let value=name.startsWith('artist:')?name:'artist:'+name;try{await navigator.clipboard.writeText(value)}catch{let i=el('textarea');i.value=value;document.body.append(i);i.select();let ok=document.execCommand('copy');i.remove();if(!ok){prompt('复制画师标签',value);return}}toast('已复制 '+value)}
+
+const modelLabels={full:'V5 Full',curated:'V5 Curated',unknown:'未标记',both:'双模型对比'};
+let libraryModel='full',recentModel='full';
+function imageModel(p){const m=p?.model||p?.settings?.model;return m==='full'||m==='curated'?m:'unknown'}
+function modelPics(a,k,m){return (a.images[k]||[]).filter(p=>imageModel(p)===m)}
+function modelCount(a,m){return slots.reduce((n,k)=>n+modelPics(a,k,m).length,0)}
+function modelCover(a,k,m){return a.modelCovers?.[m]?.[k]||a.covers?.[k]}
+function modelTabs(id,value,options,onChange){const root=$(id);if(!root)return;root.replaceChildren(...options.map(m=>btn(modelLabels[m],()=>onChange(m),value===m?'primary':'')))}
+function reconcile(root,entries,make){const existing=new Map([...root.children].map(n=>[n.dataset.key,n]));let cursor=root.firstElementChild;for(const e of entries){let n=existing.get(e.key);if(!n||n.dataset.sig!==e.sig){const fresh=make(e);fresh.dataset.key=e.key;fresh.dataset.sig=e.sig;if(n){if(n===cursor)cursor=n.nextElementSibling;n.replaceWith(fresh)}n=fresh}existing.delete(e.key);if(n!==cursor)root.insertBefore(n,cursor);cursor=n.nextElementSibling}for(const n of existing.values())n.remove()}

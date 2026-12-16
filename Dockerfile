@@ -1,6 +1,7 @@
 FROM node:22-alpine
 WORKDIR /app
 COPY package.json server.mjs ./
+RUN npm install --omit=dev --no-audit --no-fund
 COPY src ./src
 COPY public ./public
 ENV PORT=3000
