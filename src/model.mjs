@@ -10,9 +10,45 @@ function normalizeSettings(x){let s={...defaults,...x};for(const k of ['female',
 // Extract names without changing the original mixed prompt.
 function namesFrom(chain){return [...new Set([...chain.matchAll(/(?:^|[,:\s])artist:\s*([^,\n:]+?)(?=,|::|$)/gi)].map(m=>m[1].trim()).filter(Boolean))]}
 const singleChain=n=>`1.3::artist:${n},::`;
-const normName=n=>n.trim().toLowerCase().replace(/^artist:\s*/,'');
+const normName=n=>String(n??'').trim().toLowerCase().replace(/^artist:\s*/,'').replace(/[\s_]+/g,' ').trim();
+function findTestArtist(state,entry){
+  const named=state.artists.filter(a=>normName(a.name)===normName(entry.name));
+  const explicit=safeId(entry.artistId)?artist(state,entry.artistId):null;
+  const tags=namesFrom(entry.chain);
+  const sameSingle=tags.length===1?state.artists.filter(a=>{const old=namesFrom(a.params||'');return old.length===1&&normName(old[0])===normName(tags[0])}):[];
+  const candidates=[...new Map([...named,...sameSingle,...(explicit?[explicit]:[])].map(a=>[a.id,a])).values()];
+  const target=explicit||named[0]||sameSingle[0]||null;
+  return {target,candidates}
+}
+function completedTest(a,mode,model){
+  const k=modes[mode][0];
+  return (a.images?.[k]||[]).filter(p=>{
+    const actual=p.model||p.settings?.model;
+    // Only legacy blank images have an unambiguous test type without a mode.
+    const actualMode=p.mode||(k==='blank'?'blank':null);
+    return actual===model&&actualMode===mode;
+  }).length;
+}
+function planTests(state,entries,chosen,models,isBatch){
+  const blocked=new Set(state.artists.filter(a=>a.status==='无效画师').flatMap(a=>{const tags=namesFrom(a.params||'');return [normName(a.name),...(tags.length===1?[normName(tags[0])]:[])]}));
+  const groups=[],skippedArtists=[],duplicates=[];
+  for(const entry of entries){
+    const {target,candidates}=findTestArtist(state,entry);
+    const excluded=namesFrom(entry.chain).filter(n=>blocked.has(normName(n)));
+    if(candidates.some(a=>a.status==='无效画师')||excluded.length){if(isBatch){skippedArtists.push(entry.name);continue}throw fail('画师串含全局无效画师：'+(excluded.join('、')||target?.name||entry.name)+'。请移除后再测试，或先恢复档案。',409)}
+    const items=[];
+    for(const mode of chosen)for(const model of models){
+      const count=candidates.reduce((sum,a)=>sum+completedTest(a,mode,model),0);
+      const item={mode,model,count};
+      items.push(item);
+      if(count)duplicates.push({name:entry.name,mode,model,count});
+    }
+    groups.push({entry,target,items});
+  }
+  return {groups,skippedArtists,duplicates};
+}
 function batchNames(raw){const names=[];for(let line of txt(raw,50000).split(/\r?\n/)){line=line.trim();if(!line)continue;let name=line.replace(/^artist:\s*/i,'').trim();if(!name||name.length>180||/[:,]/.test(name))throw fail('批量导入每行只填写一个画师名：'+line.slice(0,80));if(!names.some(n=>normName(n)===normName(name)))names.push(name)}if(!names.length||names.length>200)throw fail('每批支持 1–200 位画师');return names}
 function price(s){const [w,h]=s.size.split('x').map(Number);return Math.max(2,Math.ceil(1.5*Math.ceil(w*h*(2.951823174884865e-6+5.753298233447344e-7*s.steps))))}
 function eligible(s){const [w,h]=s.size.split('x').map(Number);return w*h<=1048576&&s.steps<=28}
 
-export { slots, modes, defaultTags, defaults, fail, safeId, txt, clone, sleep, artist, newArtist, normalizeSettings, namesFrom, singleChain, normName, batchNames, price, eligible };
+export { slots, modes, defaultTags, defaults, fail, safeId, txt, clone, sleep, artist, newArtist, normalizeSettings, namesFrom, singleChain, normName, batchNames, price, eligible, planTests, completedTest, findTestArtist };
