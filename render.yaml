@@ -2,7 +2,7 @@ services:
   - type: web
     name: artist-atlas-cloud
     runtime: docker
-    plan:free
+    plan: free
     numInstances: 1
     healthCheckPath: /health
     envVars:
