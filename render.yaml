@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: artist-atlas-cloud
+    runtime: docker
+    numInstances: 1
+    healthCheckPath: /health
+    envVars:
+      - key: ATLAS_USER
+        value: atlas
+      - key: ATLAS_PASSWORD
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_BUCKET
+        value: atlas-private
+      - key: NAI_TOKEN
+        sync: false
