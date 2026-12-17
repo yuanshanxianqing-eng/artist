@@ -6,7 +6,7 @@ function toast(s){$('toast').textContent=s;$('toast').classList.remove('hide');c
 function request(r){return new Promise((ok,fail)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error)})}
 function txDone(t){return new Promise((ok,fail)=>{t.oncomplete=ok;t.onabort=t.onerror=()=>fail(t.error||new Error('存储失败'))})}
 let effort='high',highParams=null,savedParams=null;let cloudRev=-1,cloudInfo=null,batch=false,multi=false,picked=new Set(),visibleArtists=[],quotaData=null;
-async function run(fn){if(busy)return;busy=true;try{await fn()}catch(e){console.error(e);toast('操作失败：'+(e?.name==='QuotaExceededError'?'存储空间不足，请先备份并清理。':e?.message||e))}finally{busy=false}}
+async function run(fn){if(busy)return;busy=true;try{if(quickTagsBusy()){if(quickTagInFlight)throw Error('标签正在后台同步，请稍后操作');if(!await flushQuickTags()||quickTagsBusy())throw Error('请先完成标签同步')}await fn()}catch(e){console.error(e);toast('操作失败：'+(e?.name==='QuotaExceededError'?'存储空间不足，请先备份并清理。':e?.message||e))}finally{busy=false}}
 function url(p){if(p.cloud)return '/api/images/'+encodeURIComponent(p.id);if(!urls.has(p.id))urls.set(p.id,URL.createObjectURL(p.blob));return urls.get(p.id)}function release(id){if(urls.has(id)){URL.revokeObjectURL(urls.get(id));urls.delete(id)}}
 async function copyText(v){try{await navigator.clipboard.writeText(v);toast('已复制')}catch{prompt('复制画师串',v)}}
 async function copyTag(name){let value=name.startsWith('artist:')?name:'artist:'+name;try{await navigator.clipboard.writeText(value)}catch{let i=el('textarea');i.value=value;document.body.append(i);i.select();let ok=document.execCommand('copy');i.remove();if(!ok){prompt('复制画师标签',value);return}}toast('已复制 '+value)}
