@@ -5,7 +5,7 @@ function testNameKey(n){return String(n??'').trim().toLowerCase().replace(/^arti
 function batchList(){return [...new Map($('batchNames').value.split(/\r?\n/).map(n=>n.trim().replace(/^artist:\s*/i,'')).filter(Boolean).map(n=>[testNameKey(n),n])).values()]}
 function derive(){let names=extracted($('workChain').value);$('workName').value=names.join(' + ');estimate()}
 function setBatch(v){batch=v;$('batchBox').hidden=!v;$('singleBox').hidden=v;$('batchMode').classList.toggle('primary',v);$('singleMode').classList.toggle('primary',!v);estimate()}
-const modeNames={femaleRole:'女生 · 带角色',maleRole:'男生 · 带角色',pairRole:'双人 · 带角色',female:'女生 · 无角色',male:'男生 · 无角色',pair:'双人 · 无角色',blank:'纯空跑'};
+const modeNames={blank:'纯空跑',female:'女生 · 无角色',femaleRole:'女生 · 带角色',male:'男生 · 无角色',maleRole:'男生 · 带角色',pair:'双人 · 无角色',pairRole:'双人 · 带角色'};
 for(let [id,label] of Object.entries(modeNames)){let l=el('label','mode'),c=el('input');c.type='checkbox';c.value=id;c.checked=['blank','female','male','pair'].includes(id);c.addEventListener('change',estimate);l.append(c,el('span','',label));$('modes').append(l)}
 const checkedModes=()=>[...$('modes').querySelectorAll('input:checked')].map(x=>x.value);
 function setModes(fn){for(let c of $('modes').querySelectorAll('input'))c.checked=fn(c.value);estimate()}

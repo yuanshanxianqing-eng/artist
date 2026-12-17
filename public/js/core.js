@@ -14,7 +14,9 @@ async function copyTag(name){let value=name.startsWith('artist:')?name:'artist:'
 const modelLabels={full:'V5 Full',curated:'V5 Curated',unknown:'未标记',both:'双模型对比'};
 let libraryModel='full',recentModel='full';
 function imageModel(p){const m=p?.model||p?.settings?.model;return m==='full'||m==='curated'?m:'unknown'}
-function modelPics(a,k,m){return (a.images[k]||[]).filter(p=>imageModel(p)===m)}
+const gallerySlots=['female','male','pair','blank'];
+function galleryPriority(p,k){return k!=='blank'&&p.mode===k+'Role'?0:1}
+function modelPics(a,k,m){return (a.images[k]||[]).filter(p=>imageModel(p)===m).sort((a,b)=>galleryPriority(a,k)-galleryPriority(b,k))}
 function modelCount(a,m){return slots.reduce((n,k)=>n+modelPics(a,k,m).length,0)}
 function modelCover(a,k,m){return a.modelCovers?.[m]?.[k]||a.covers?.[k]}
 function modelTabs(id,value,options,onChange){const root=$(id);if(!root)return;root.replaceChildren(...options.map(m=>btn(modelLabels[m],()=>onChange(m),value===m?'primary':'')))}
