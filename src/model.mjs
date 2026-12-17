@@ -1,5 +1,7 @@
 
 const slots=['blank','female','male','pair'], modes={blank:['blank','纯空跑','',[]],female:['female','女生 · 无角色','1girl, solo',[]],femaleRole:['female','女生 · 带角色','1girl, solo',['female']],male:['male','男生 · 无角色','1boy, solo',[]],maleRole:['male','男生 · 带角色','1boy, solo',['male']],pair:['pair','双人 · 无角色','1girl, 1boy',[]],pairRole:['pair','双人 · 带角色','1girl, 1boy',['female','male']]};
+const testOrder=['femaleRole','maleRole','pairRole','female','male','pair','blank'];
+const orderTests=chosen=>testOrder.filter(mode=>chosen.includes(mode));
 const defaultTags=['国风','日漫','韩漫','欧美','平涂','半厚涂','厚涂','细线稿','粗线稿','萌系','成男','少女','华丽','清透','暗黑','高饱和','低饱和','氛围感'];
 const defaults={female:'',male:'',negative:'',model:'full',effort:'high',size:'832x1216',steps:28,scale:4,rescale:0,sampler:'k_euler',schedule:'karras',seed:'0',sameSeed:true,repeats:1,quality:'off',furry:false,background:false,transparent:false,textEnabled:false,renderText:'',allowPaid:false,preset:'screenshot'};
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
@@ -37,7 +39,7 @@ function planTests(state,entries,chosen,models,isBatch){
     const excluded=namesFrom(entry.chain).filter(n=>blocked.has(normName(n)));
     if(candidates.some(a=>a.status==='无效画师')||excluded.length){if(isBatch){skippedArtists.push(entry.name);continue}throw fail('画师串含全局无效画师：'+(excluded.join('、')||target?.name||entry.name)+'。请移除后再测试，或先恢复档案。',409)}
     const items=[];
-    for(const mode of chosen)for(const model of models){
+    for(const mode of orderTests(chosen))for(const model of models){
       const count=candidates.reduce((sum,a)=>sum+completedTest(a,mode,model),0);
       const item={mode,model,count};
       items.push(item);
@@ -51,4 +53,4 @@ function batchNames(raw){const names=[];for(let line of txt(raw,50000).split(/\r
 function price(s){const [w,h]=s.size.split('x').map(Number);return Math.max(2,Math.ceil(1.5*Math.ceil(w*h*(2.951823174884865e-6+5.753298233447344e-7*s.steps))))}
 function eligible(s){const [w,h]=s.size.split('x').map(Number);return w*h<=1048576&&s.steps<=28}
 
-export { slots, modes, defaultTags, defaults, fail, safeId, txt, clone, sleep, artist, newArtist, normalizeSettings, namesFrom, singleChain, normName, batchNames, price, eligible, planTests, completedTest, findTestArtist };
+export { slots, modes, defaultTags, defaults, fail, safeId, txt, clone, sleep, artist, newArtist, normalizeSettings, namesFrom, singleChain, normName, batchNames, price, eligible, planTests, completedTest, findTestArtist, orderTests };
